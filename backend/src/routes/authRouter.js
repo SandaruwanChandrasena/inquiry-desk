@@ -13,6 +13,7 @@ const cookieOptions = {
   secure: process.env.NODE_ENV === 'production',
 };
 
+// Login
 router.post('/login', async (req, res) => {
   const { email, password } = req.body ?? {};
 
@@ -42,6 +43,7 @@ router.post('/login', async (req, res) => {
   });
 });
 
+//logout
 router.post('/logout', (req, res) => {
   res.clearCookie('token', cookieOptions);
   res.json({ message: 'Logged out' });
