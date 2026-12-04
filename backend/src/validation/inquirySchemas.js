@@ -20,7 +20,7 @@ const requiredText = (label, max) =>
     .min(1, `${label} is required`)
     .max(max, `${label} must be ${max} characters or less`);
 
-// Phone: remove spaces, dashes and brackets, then allow an optional + and 7 to 15 digits.
+// Phone (Sri Lankan format): remove spaces, dashes and brackets, then 0 + 9 digits = 10 digits.
 // Cleaning first means "077 123 4567" and "0771234567" are saved the same way.
 const phoneField = z.preprocess(
   (value) => {
@@ -29,7 +29,7 @@ const phoneField = z.preprocess(
   },
   z
     .string('Phone must be text')
-    .regex(/^\+?\d{7,15}$/, 'Phone must be 7 to 15 digits, like 0771234567')
+    .regex(/^0\d{9}$/, 'Phone must be 10 digits starting with 0, like 0771234567')
     .nullable()
 );
 

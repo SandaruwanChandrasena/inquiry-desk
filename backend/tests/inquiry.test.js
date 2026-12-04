@@ -168,7 +168,19 @@ describe('Phone validation', () => {
     });
 
     expect(res.status).toBe(400);
-    expect(res.body.fields.phone).toBe('Phone must be 7 to 15 digits, like 0771234567');
+    expect(res.body.fields.phone).toBe('Phone must be 10 digits starting with 0, like 0771234567');
+  });
+
+  test('a number that is not 10 digits (here +94…) → 400', async () => {
+    const res = await alice.post('/api/inquiries').send({
+      customer_name: 'Test Customer',
+      phone: '+94771234567',
+      subject: `Test ${runId}-long-phone`,
+      description: 'Created by an automated test',
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.fields.phone).toBe('Phone must be 10 digits starting with 0, like 0771234567');
   });
 
   test('spaces and dashes are removed, so the same number is found as a duplicate', async () => {

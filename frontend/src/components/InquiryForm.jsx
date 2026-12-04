@@ -3,9 +3,9 @@ import { CheckIcon, FileIcon, MailIcon, PhoneIcon, UserIcon } from './Icons.jsx'
 
 const EMPTY_FORM = { customer_name: '', email: '', phone: '', subject: '', description: '' }
 
-// Same rule as the API: spaces, dashes and brackets are ignored, then optional + and 7-15 digits
+// Same rule as the API (Sri Lankan format): 0 + 9 digits, like 0771234567
 function isValidPhone(phone) {
-  return /^\+?\d{7,15}$/.test(phone.replace(/[\s\-()]/g, ''))
+  return /^0\d{9}$/.test(phone.replace(/[\s\-()]/g, ''))
 }
 
 // Saved inquiries have null for an empty email/phone, but inputs need '' (empty text)
@@ -22,7 +22,7 @@ function validate(values) {
   if (!values.email.trim() && !values.phone.trim())
     errors.contact = 'Give an email or a phone number'
   if (values.phone.trim() && !isValidPhone(values.phone))
-    errors.phone = 'Phone must be 7 to 15 digits, like 0771234567'
+    errors.phone = 'Phone must be 10 digits starting with 0, like 0771234567'
   if (!values.subject.trim()) errors.subject = 'Subject is required'
   if (!values.description.trim()) errors.description = 'Description is required'
   return errors
@@ -147,12 +147,13 @@ function InquiryForm({
               <input
                 id="phone"
                 name="phone"
-                placeholder="Enter phone number"
+                placeholder="0771234567"
                 type="tel"
                 className="input pl-9"
                 value={values.phone}
                 onChange={handleChange}
-                maxLength={30}
+                maxLength={10}
+                inputMode="numeric"
                 aria-invalid={Boolean(fieldErrors.phone || contactError)}
                 aria-describedby="phone-error contact-error"
               />

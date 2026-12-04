@@ -14,7 +14,8 @@
 - Staff are a small team. Accounts are seeded; no sign-up or password reset.
 - An inquiry belongs to the staff member who created it. An admin can see everything.
 - A customer can be reached by email **or** phone, so at least one is required.
-  A phone is 7 to 15 digits with an optional `+` (spaces, dashes and brackets are removed before saving).
+  Customers are in Sri Lanka, so a phone is 10 digits starting with 0 (like `0771234567`).
+  A customer with a foreign number can give an email instead.
 - Staff make typing mistakes, so they can **edit** the details of their own inquiries. There is **no delete**:
   deleting would also remove the history.
 - "Submitted twice" = same subject + same email or phone, while the first one is still open → **409**.
@@ -41,15 +42,6 @@
 - The browser sends the `version` it saw. The update runs `… WHERE id = $1 AND version = $3`.
 - If another tab saved first, nothing matches → **409 "changed by someone else, please refresh"** and a Reload button.
 
-## 🔧 Changes after submission (4 Dec 2026)
-
-While preparing for the interview I tested my own app again and found two gaps. I fixed both, tests first.
-
-| Gap | Fix |
-|---|---|
-| Phone accepted any text (`abc`), and `077 123 4567` / `0771234567` were not seen as the same number | Phone rule in zod **and** in the form. Spaces and dashes are removed before saving, so the duplicate check (409) works |
-| Staff could not fix a typo in an inquiry | `PATCH /api/inquiries/:id` + an Edit page that reuses the same form. Same checks as a status change: 400, 404 (not yours), 409 (old version or duplicate). Saved in the history as "Details edited" (migration `004`) |
-
 ## ⚖️ Trade-off I accepted
 
 > [!NOTE]
@@ -65,13 +57,14 @@ While preparing for the interview I tested my own app again and found two gaps. 
 - One setting for both cookie and token lifetime (the cookie is fixed at 8 hours in code).
 - Instead of delete: a "Cancelled" status or a soft delete, so the history is kept.
 - Save **which** fields were edited in the history (now it only says "Details edited").
+- Accept international phone numbers (for example `+94…`) if customers outside Sri Lanka become common.
 
 ## 🧪 Testing
 
 | Area | What is tested | Count |
 |---|---|---|
-| Backend (Jest + Supertest) | 401 rules; Bob can't open or change Alice's inquiry (404); allowed / blocked status changes (200 / 422); old version → 409; history saved (not on 409); missing contact → 400; bad login input → 400; phone with letters → 400; same phone with spaces → 409; edit details (200, history), old version → 409, not yours → 404, no contact → 400 | 18 |
-| Frontend (Vitest + RTL) | Inquiry form: errors when empty; sends the values; Save disabled while saving; keeps the values when the save fails; phone with letters is blocked; edit mode starts with the saved values | 6 |
+| Backend (Jest + Supertest) | 401 rules; Bob can't open or change Alice's inquiry (404); allowed / blocked status changes (200 / 422); old version → 409; history saved (not on 409); missing contact → 400; bad login input → 400; phone with letters → 400; phone not 10 digits → 400; same phone with spaces → 409; edit details (200, history), old version → 409, not yours → 404, no contact → 400 | 19 |
+| Frontend (Vitest + RTL) | Inquiry form: errors when empty; sends the values; Save disabled while saving; keeps the values when the save fails; phone with letters is blocked; phone box stops at 10 characters; edit mode starts with the saved values | 7 |
 
 **Gaps:** backend tests use the dev database (each run deletes its own rows); no list / detail / edit page tests; no end-to-end test.
 

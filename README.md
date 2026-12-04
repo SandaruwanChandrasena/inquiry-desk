@@ -96,7 +96,7 @@ npm run dev
 ```
 
 > [!TIP]
-> Set up before 4 Dec 2026? Run `npm run migrate` again. It only runs the new file (`004_history_action.sql`).
+> Already set up? Run `npm run migrate` again after pulling new code. It only runs new migration files.
 
 ✅ The API runs on **http://localhost:4000**. Check it at http://localhost:4000/api/health.
 
@@ -131,8 +131,8 @@ npm run dev
 
 | Part | Command | Tests | What they need |
 |---|---|---|---|
-| Backend | `cd backend` → `npm test` | 18 | `npm run migrate` + `npm run seed` first (tests log in as Alice and Bob) |
-| Frontend | `cd frontend` → `npm test` | 6 | nothing (no backend or database) |
+| Backend | `cd backend` → `npm test` | 19 | `npm run migrate` + `npm run seed` first (tests log in as Alice and Bob) |
+| Frontend | `cd frontend` → `npm test` | 7 | nothing (no backend or database) |
 
 > [!NOTE]
 > Backend tests use the same database as the dev server. Each run deletes only the rows it created.
@@ -142,7 +142,7 @@ npm run dev
 - **Sign in / out**: the API checks the cookie on every inquiry request (401 if missing or invalid).
   An expired login sends the user back to the sign-in page.
 - **New inquiry**: customer name, email and/or phone (at least one), subject, description.
-  Phone must be 7 to 15 digits (an optional `+`; spaces and dashes are removed before saving).
+  Phone uses the Sri Lankan format: 10 digits starting with 0 (like `0771234567`). The box takes at most 10 characters.
 - **Edit details**: fix a typo in the customer name, contact, subject or description.
   Same version check as status changes (**409** if another tab saved first), and it shows in the timeline as "Details edited".
 - **Inquiry list**: status badge, status filter, search by name or subject, 5 / 10 / 20 per page.

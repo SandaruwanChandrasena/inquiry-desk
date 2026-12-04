@@ -81,8 +81,19 @@ describe('InquiryForm', () => {
     await user.type(screen.getByLabelText(/phone/i), 'abc')
     await user.click(screen.getByRole('button', { name: 'Save inquiry' }))
 
-    expect(screen.getByText('Phone must be 7 to 15 digits, like 0771234567')).toBeInTheDocument()
+    expect(
+      screen.getByText('Phone must be 10 digits starting with 0, like 0771234567')
+    ).toBeInTheDocument()
     expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  test('phone box stops at 10 characters', async () => {
+    const user = userEvent.setup()
+    renderForm()
+
+    await user.type(screen.getByLabelText(/phone/i), '077123456789')
+
+    expect(screen.getByLabelText(/phone/i)).toHaveValue('0771234567')
   })
 
   test('edit mode: starts with the saved values and sends the changed values', async () => {
@@ -101,7 +112,7 @@ describe('InquiryForm', () => {
         submitLabel="Save changes"
         onSubmit={onSubmit}
         onCancel={vi.fn()}
-      />,
+      />
     )
 
     expect(screen.getByLabelText(/customer name/i)).toHaveValue('Nimal')
