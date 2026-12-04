@@ -176,9 +176,14 @@ function InquiryDetailPage() {
                     <p className="text-sm text-stone-400">#{inquiry.id}</p>
                   </div>
                   <StatusBadge stage={displayStage(inquiry)} />
-                  <Link to={`/inquiries/${inquiry.id}/edit`} className="btn-secondary">
-                    <PencilIcon className="mr-1.5 h-4 w-4" />
-                    Edit details
+                  {/* Icon only: aria-label is read by screen readers, title shows on hover */}
+                  <Link
+                    to={`/inquiries/${inquiry.id}/edit`}
+                    aria-label="Edit details"
+                    title="Edit details"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-brand-700 shadow-sm transition-colors hover:bg-brand-50"
+                  >
+                    <PencilIcon className="h-4 w-4" />
                   </Link>
                 </div>
 
