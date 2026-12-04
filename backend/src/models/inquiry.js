@@ -22,11 +22,12 @@ async function inTransaction(work) {
   }
 }
 
-async function addHistory(client, inquiryId, fromStatus, toStatus, userId) {
+// action: 'status' (created or status changed) or 'edited' (details corrected)
+async function addHistory(client, inquiryId, fromStatus, toStatus, userId, action = 'status') {
   await client.query(
-    `INSERT INTO inquiry_history (inquiry_id, from_status, to_status, changed_by)
-     VALUES ($1, $2, $3, $4)`,
-    [inquiryId, fromStatus, toStatus, userId]
+    `INSERT INTO inquiry_history (inquiry_id, from_status, to_status, changed_by, action)
+     VALUES ($1, $2, $3, $4, $5)`,
+    [inquiryId, fromStatus, toStatus, userId, action]
   );
 }
 
@@ -45,15 +46,17 @@ export async function createInquiry(data, userId) {
   });
 }
 
-// An "open" inquiry is any inquiry that is not resolved yet
-export async function findOpenDuplicate(data) {
+// An "open" inquiry is any inquiry that is not resolved yet.
+// exceptId: when editing, don't count the inquiry being edited as its own duplicate.
+export async function findOpenDuplicate(data, exceptId = null) {
   const result = await pool.query(
     `SELECT id FROM inquiries
      WHERE status <> 'resolved'
        AND LOWER(subject) = LOWER($1)
        AND (LOWER(email) = LOWER($2) OR phone = $3)
+       AND ($4::int IS NULL OR id <> $4)
      LIMIT 1`,
-    [data.subject, data.email, data.phone]
+    [data.subject, data.email, data.phone, exceptId]
   );
   return result.rows[0];
 }
@@ -108,7 +111,7 @@ export async function findInquiryById(id, user) {
   if (!inquiry) return undefined;
 
   const history = await pool.query(
-    `SELECT h.id, h.from_status, h.to_status, h.changed_at, u.name AS changed_by_name
+    `SELECT h.id, h.from_status, h.to_status, h.action, h.changed_at, u.name AS changed_by_name
      FROM inquiry_history h
      JOIN users u ON u.id = h.changed_by
      WHERE h.inquiry_id = $1
@@ -132,6 +135,33 @@ export async function updateStatus(id, fromStatus, toStatus, version, userId) {
     );
     const updated = result.rows[0];
     if (updated) await addHistory(client, id, fromStatus, toStatus, userId);
+    return updated;
+  });
+}
+
+// Fix the customer details. Same version check as updateStatus.
+// The status does not change, so the history row has from = to = current status.
+export async function updateDetails(id, data, status, version, userId) {
+  return inTransaction(async (client) => {
+    const result = await client.query(
+      `UPDATE inquiries
+       SET customer_name = $2, email = $3, phone = $4, subject = $5, description = $6,
+           version = version + 1, updated_by = $8, updated_at = NOW()
+       WHERE id = $1 AND version = $7
+       RETURNING id`,
+      [
+        id,
+        data.customer_name,
+        data.email,
+        data.phone,
+        data.subject,
+        data.description,
+        version,
+        userId,
+      ]
+    );
+    const updated = result.rows[0];
+    if (updated) await addHistory(client, id, status, status, userId, 'edited');
     return updated;
   });
 }

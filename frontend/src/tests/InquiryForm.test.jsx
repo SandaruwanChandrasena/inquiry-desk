@@ -72,4 +72,45 @@ describe('InquiryForm', () => {
     expect(screen.getByLabelText(/customer name/i)).toHaveValue('Nimal')
     expect(screen.getByRole('button', { name: 'Save inquiry' })).toBeEnabled()
   })
+
+  test('phone with letters shows an error and does not call onSubmit', async () => {
+    const user = userEvent.setup()
+    const onSubmit = renderForm()
+
+    await fillRequiredFields(user)
+    await user.type(screen.getByLabelText(/phone/i), 'abc')
+    await user.click(screen.getByRole('button', { name: 'Save inquiry' }))
+
+    expect(screen.getByText('Phone must be 7 to 15 digits, like 0771234567')).toBeInTheDocument()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  test('edit mode: starts with the saved values and sends the changed values', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn().mockResolvedValue()
+    const saved = {
+      customer_name: 'Nimal',
+      email: null,
+      phone: '0771234567',
+      subject: 'Order late',
+      description: 'Order 123 has not arrived',
+    }
+    render(
+      <InquiryForm
+        initialValues={saved}
+        submitLabel="Save changes"
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByLabelText(/customer name/i)).toHaveValue('Nimal')
+    expect(screen.getByLabelText(/email/i)).toHaveValue('')
+
+    await user.clear(screen.getByLabelText(/customer name/i))
+    await user.type(screen.getByLabelText(/customer name/i), 'Nimal Perera')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(onSubmit).toHaveBeenCalledWith({ ...saved, customer_name: 'Nimal Perera', email: '' })
+  })
 })

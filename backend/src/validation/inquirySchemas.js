@@ -20,18 +20,45 @@ const requiredText = (label, max) =>
     .min(1, `${label} is required`)
     .max(max, `${label} must be ${max} characters or less`);
 
-export const createInquirySchema = z
-  .object({
-    customer_name: requiredText('Customer name', 100),
-    email: z.preprocess(blankToNull, z.email('Email is not valid').max(255).nullable()),
-    phone: z.preprocess(blankToNull, z.string().max(30, 'Phone is too long').nullable()),
-    subject: requiredText('Subject', 150),
-    description: requiredText('Description', 2000),
-  })
-  .refine((data) => data.email || data.phone, {
-    message: 'Give an email or a phone number',
-    path: ['contact'],
-  });
+// Phone: remove spaces, dashes and brackets, then allow an optional + and 7 to 15 digits.
+// Cleaning first means "077 123 4567" and "0771234567" are saved the same way.
+const phoneField = z.preprocess(
+  (value) => {
+    const text = blankToNull(value);
+    return typeof text === 'string' ? text.replace(/[\s\-()]/g, '') : text;
+  },
+  z
+    .string('Phone must be text')
+    .regex(/^\+?\d{7,15}$/, 'Phone must be 7 to 15 digits, like 0771234567')
+    .nullable()
+);
+
+// The fields a staff member types. Used to create and to edit an inquiry.
+const inquiryFields = {
+  customer_name: requiredText('Customer name', 100),
+  email: z.preprocess(blankToNull, z.email('Email is not valid').max(255).nullable()),
+  phone: phoneField,
+  subject: requiredText('Subject', 150),
+  description: requiredText('Description', 2000),
+};
+
+// version = the version the user saw when they loaded the inquiry
+const versionField = z
+  .number('Version must be a number')
+  .int('Version must be a whole number')
+  .positive('Version must be a positive number')
+  .max(2147483647, 'Version is too large');
+
+// At least one way to contact the customer
+const hasContact = (data) => data.email || data.phone;
+const contactError = { message: 'Give an email or a phone number', path: ['contact'] };
+
+export const createInquirySchema = z.object(inquiryFields).refine(hasContact, contactError);
+
+// Edit = the same fields as create, plus the version (stale-tab check)
+export const updateInquirySchema = z
+  .object({ ...inquiryFields, version: versionField })
+  .refine(hasContact, contactError);
 
 export const listQuerySchema = z.object({
   status: z.preprocess(
@@ -53,12 +80,7 @@ export const idParamSchema = z.object({
     .max(2147483647, 'Inquiry id is too large'),
 });
 
-// version = the version the user saw when they loaded the inquiry
 export const updateStatusSchema = z.object({
   status: z.enum(STATUSES, 'Status must be new, in_progress or resolved'),
-  version: z
-    .number('Version must be a number')
-    .int('Version must be a whole number')
-    .positive('Version must be a positive number')
-    .max(2147483647, 'Version is too large'),
+  version: versionField,
 });

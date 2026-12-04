@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client.js'
 import AppLayout from '../components/AppLayout.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
@@ -12,6 +12,7 @@ import {
   ClockIcon,
   FileIcon,
   MailIcon,
+  PencilIcon,
   PhoneIcon,
   UserIcon,
 } from '../components/Icons.jsx'
@@ -62,14 +63,22 @@ function SectionTitle({ children }) {
 
 function InquiryDetailPage() {
   const { id } = useParams()
+  const location = useLocation()
+  const navigate = useNavigate()
   const [inquiry, setInquiry] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
   const [reloadCount, setReloadCount] = useState(0)
   const [saving, setSaving] = useState(false)
-  const [successMessage, setSuccessMessage] = useState('')
+  // "Details saved." comes from the edit page
+  const [successMessage, setSuccessMessage] = useState(location.state?.message ?? '')
   const [actionError, setActionError] = useState('')
   const [stale, setStale] = useState(false)
+
+  // Keep the message on screen, but remove it from history so F5 doesn't show it again
+  useEffect(() => {
+    if (location.state?.message) navigate(location.pathname, { replace: true })
+  }, [location, navigate])
 
   useEffect(() => {
     let ignore = false
@@ -167,6 +176,10 @@ function InquiryDetailPage() {
                     <p className="text-sm text-stone-400">#{inquiry.id}</p>
                   </div>
                   <StatusBadge stage={displayStage(inquiry)} />
+                  <Link to={`/inquiries/${inquiry.id}/edit`} className="btn-secondary">
+                    <PencilIcon className="mr-1.5 h-4 w-4" />
+                    Edit details
+                  </Link>
                 </div>
 
                 <div className="mt-6">

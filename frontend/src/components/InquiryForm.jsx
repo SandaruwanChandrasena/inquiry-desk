@@ -3,12 +3,26 @@ import { CheckIcon, FileIcon, MailIcon, PhoneIcon, UserIcon } from './Icons.jsx'
 
 const EMPTY_FORM = { customer_name: '', email: '', phone: '', subject: '', description: '' }
 
+// Same rule as the API: spaces, dashes and brackets are ignored, then optional + and 7-15 digits
+function isValidPhone(phone) {
+  return /^\+?\d{7,15}$/.test(phone.replace(/[\s\-()]/g, ''))
+}
+
+// Saved inquiries have null for an empty email/phone, but inputs need '' (empty text)
+function toFormValues(inquiry) {
+  const values = {}
+  for (const field of Object.keys(EMPTY_FORM)) values[field] = inquiry[field] ?? ''
+  return values
+}
+
 // Quick checks in the browser to guide the user. The API checks everything again.
 function validate(values) {
   const errors = {}
   if (!values.customer_name.trim()) errors.customer_name = 'Customer name is required'
   if (!values.email.trim() && !values.phone.trim())
     errors.contact = 'Give an email or a phone number'
+  if (values.phone.trim() && !isValidPhone(values.phone))
+    errors.phone = 'Phone must be 7 to 15 digits, like 0771234567'
   if (!values.subject.trim()) errors.subject = 'Subject is required'
   if (!values.description.trim()) errors.description = 'Description is required'
   return errors
@@ -30,8 +44,14 @@ function Required() {
 const iconClass =
   'pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400'
 
-function InquiryForm({ onSubmit, onCancel }) {
-  const [values, setValues] = useState(EMPTY_FORM)
+// initialValues: empty for "New inquiry", the saved inquiry for "Edit inquiry"
+function InquiryForm({
+  onSubmit,
+  onCancel,
+  initialValues = EMPTY_FORM,
+  submitLabel = 'Save inquiry',
+}) {
+  const [values, setValues] = useState(() => toFormValues(initialValues))
   const [fieldErrors, setFieldErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -198,7 +218,7 @@ function InquiryForm({ onSubmit, onCancel }) {
       <div className="flex gap-2">
         <button type="submit" className="btn-primary" disabled={saving}>
           {!saving && <CheckIcon className="mr-1.5 h-4 w-4" />}
-          {saving ? 'Saving...' : 'Save inquiry'}
+          {saving ? 'Saving...' : submitLabel}
         </button>
         <button type="button" className="btn-secondary" onClick={onCancel} disabled={saving}>
           Cancel

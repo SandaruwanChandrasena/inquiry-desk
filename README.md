@@ -95,6 +95,9 @@ npm run seed
 npm run dev
 ```
 
+> [!TIP]
+> Set up before 4 Dec 2026? Run `npm run migrate` again. It only runs the new file (`004_history_action.sql`).
+
 ✅ The API runs on **http://localhost:4000**. Check it at http://localhost:4000/api/health.
 
 ### Step 4 – Frontend
@@ -128,8 +131,8 @@ npm run dev
 
 | Part | Command | Tests | What they need |
 |---|---|---|---|
-| Backend | `cd backend` → `npm test` | 12 | `npm run migrate` + `npm run seed` first (tests log in as Alice and Bob) |
-| Frontend | `cd frontend` → `npm test` | 4 | nothing (no backend or database) |
+| Backend | `cd backend` → `npm test` | 18 | `npm run migrate` + `npm run seed` first (tests log in as Alice and Bob) |
+| Frontend | `cd frontend` → `npm test` | 6 | nothing (no backend or database) |
 
 > [!NOTE]
 > Backend tests use the same database as the dev server. Each run deletes only the rows it created.
@@ -139,6 +142,9 @@ npm run dev
 - **Sign in / out**: the API checks the cookie on every inquiry request (401 if missing or invalid).
   An expired login sends the user back to the sign-in page.
 - **New inquiry**: customer name, email and/or phone (at least one), subject, description.
+  Phone must be 7 to 15 digits (an optional `+`; spaces and dashes are removed before saving).
+- **Edit details**: fix a typo in the customer name, contact, subject or description.
+  Same version check as status changes (**409** if another tab saved first), and it shows in the timeline as "Details edited".
 - **Inquiry list**: status badge, status filter, search by name or subject, 5 / 10 / 20 per page.
 - **Detail page**: status steps, only the allowed next action as a button, and an activity timeline.
 - **Status rules**: New → In Progress → Resolved. Resolved can be reopened (back to In Progress),
@@ -168,6 +174,7 @@ All inquiry routes need a signed-in user.
 | `GET` | `/api/inquiries?status=&search=` | List (own inquiries, or all for admin) |
 | `GET` | `/api/inquiries/:id` | One inquiry + its history |
 | `POST` | `/api/inquiries` | Create |
+| `PATCH` | `/api/inquiries/:id` | Edit details. Body: the form fields + `"version": 1` |
 | `PATCH` | `/api/inquiries/:id/status` | Change status. Body: `{ "status": "in_progress", "version": 1 }` |
 
 **Error codes**
@@ -200,7 +207,7 @@ inquiry-desk/
 │       ├── api/         fetch helper
 │       ├── context/     signed-in user
 │       ├── components/  layout, form, badges, timeline
-│       ├── pages/       login, list, new, detail, 404
+│       ├── pages/       login, list, new, edit, detail, 404
 │       └── tests/
 └── docs/screenshots/
 ```

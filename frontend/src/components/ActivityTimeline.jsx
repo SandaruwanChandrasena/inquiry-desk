@@ -2,6 +2,7 @@ import { STAGES } from '../utils/statusStyles.js'
 
 // Turns one saved history row into words + a stage colour
 function describe(entry) {
+  if (entry.action === 'edited') return { stage: 'edited', text: 'Details edited' }
   if (entry.from_status === null) return { stage: 'new', text: 'Created' }
   if (entry.from_status === 'resolved' && entry.to_status === 'in_progress') {
     return { stage: 'reopened', text: 'Reopened' }

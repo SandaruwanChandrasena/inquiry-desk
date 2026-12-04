@@ -5,6 +5,7 @@ import LoginPage from './pages/LoginPage.jsx'
 import InquiryListPage from './pages/InquiryListPage.jsx'
 import NewInquiryPage from './pages/NewInquiryPage.jsx'
 import InquiryDetailPage from './pages/InquiryDetailPage.jsx'
+import EditInquiryPage from './pages/EditInquiryPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 
 function App() {
@@ -33,6 +34,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <InquiryDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/inquiries/:id/edit"
+            element={
+              <ProtectedRoute>
+                <EditInquiryPage />
               </ProtectedRoute>
             }
           />

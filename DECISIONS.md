@@ -14,6 +14,9 @@
 - Staff are a small team. Accounts are seeded; no sign-up or password reset.
 - An inquiry belongs to the staff member who created it. An admin can see everything.
 - A customer can be reached by email **or** phone, so at least one is required.
+  A phone is 7 to 15 digits with an optional `+` (spaces, dashes and brackets are removed before saving).
+- Staff make typing mistakes, so they can **edit** the details of their own inquiries. There is **no delete**:
+  deleting would also remove the history.
 - "Submitted twice" = same subject + same email or phone, while the first one is still open → **409**.
 - Same problem comes back after Resolved → **reopen** it. A different problem → a new inquiry.
 
@@ -38,6 +41,15 @@
 - The browser sends the `version` it saw. The update runs `… WHERE id = $1 AND version = $3`.
 - If another tab saved first, nothing matches → **409 "changed by someone else, please refresh"** and a Reload button.
 
+## 🔧 Changes after submission (4 Dec 2026)
+
+While preparing for the interview I tested my own app again and found two gaps. I fixed both, tests first.
+
+| Gap | Fix |
+|---|---|
+| Phone accepted any text (`abc`), and `077 123 4567` / `0771234567` were not seen as the same number | Phone rule in zod **and** in the form. Spaces and dashes are removed before saving, so the duplicate check (409) works |
+| Staff could not fix a typo in an inquiry | `PATCH /api/inquiries/:id` + an Edit page that reuses the same form. Same checks as a status change: 400, 404 (not yours), 409 (old version or duplicate). Saved in the history as "Details edited" (migration `004`) |
+
 ## ⚖️ Trade-off I accepted
 
 > [!NOTE]
@@ -51,15 +63,17 @@
 - A partial unique index for duplicates (check-then-insert can let two same-moment requests pass).
 - A separate test database, more frontend tests, and one end-to-end test.
 - One setting for both cookie and token lifetime (the cookie is fixed at 8 hours in code).
+- Instead of delete: a "Cancelled" status or a soft delete, so the history is kept.
+- Save **which** fields were edited in the history (now it only says "Details edited").
 
 ## 🧪 Testing
 
 | Area | What is tested | Count |
 |---|---|---|
-| Backend (Jest + Supertest) | 401 rules; Bob can't open or change Alice's inquiry (404); allowed / blocked status changes (200 / 422); old version → 409; history saved (not on 409); missing contact → 400; bad login input → 400 | 12 |
-| Frontend (Vitest + RTL) | Inquiry form: errors when empty; sends the values; Save disabled while saving; keeps the values when the save fails | 4 |
+| Backend (Jest + Supertest) | 401 rules; Bob can't open or change Alice's inquiry (404); allowed / blocked status changes (200 / 422); old version → 409; history saved (not on 409); missing contact → 400; bad login input → 400; phone with letters → 400; same phone with spaces → 409; edit details (200, history), old version → 409, not yours → 404, no contact → 400 | 18 |
+| Frontend (Vitest + RTL) | Inquiry form: errors when empty; sends the values; Save disabled while saving; keeps the values when the save fails; phone with letters is blocked; edit mode starts with the saved values | 6 |
 
-**Gaps:** backend tests use the dev database (each run deletes its own rows); no list / detail page tests; no end-to-end test.
+**Gaps:** backend tests use the dev database (each run deletes its own rows); no list / detail / edit page tests; no end-to-end test.
 
 ## 🤖 Use of AI
 
@@ -77,3 +91,4 @@ I made the decisions, built the UI with my own components and Tailwind theme, an
 | A ChatGPT mockup with a dashboard, reports, delete and a free status dropdown | ❌ **Rejected** (kept only the visual style) | Extra features earn no points, and a free dropdown would allow blocked moves like New → Resolved |
 | ChatGPT mockups for the detail and new inquiry pages (round back button, activity card, form layout) | ✅ **Accepted** the layout | I rebuilt it with my own components; the logic and API did not change |
 | Fix for login crashing (500) on a non-text email (Claude) | ✅ **Accepted**, after proof | I wrote a failing test first, then fixed it (400) |
+| Fix for the Edit page crashing while loading (the React Compiler reads `inquiry.version` before the inquiry arrives) (Claude) | ✅ **Accepted**, after reproducing it in the browser | `inquiry?.version` — the smallest change; tests and a browser check pass |

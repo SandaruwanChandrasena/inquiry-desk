@@ -158,3 +158,101 @@ describe('Validation', () => {
     expect(res.body.fields.contact).toBe('Give an email or a phone number');
   });
 });
+describe('Phone validation', () => {
+  test('phone with letters → 400 with a phone error', async () => {
+    const res = await alice.post('/api/inquiries').send({
+      customer_name: 'Test Customer',
+      phone: 'abc',
+      subject: `Test ${runId}-bad-phone`,
+      description: 'Created by an automated test',
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.fields.phone).toBe('Phone must be 7 to 15 digits, like 0771234567');
+  });
+
+  test('spaces and dashes are removed, so the same number is found as a duplicate', async () => {
+    const subject = `Test ${runId}-phone-duplicate`;
+    const first = await alice.post('/api/inquiries').send({
+      customer_name: 'Test Customer',
+      phone: '077 123-4567',
+      subject,
+      description: 'Created by an automated test',
+    });
+    expect(first.status).toBe(201);
+    createdIds.push(first.body.inquiry.id);
+    expect(first.body.inquiry.phone).toBe('0771234567');
+
+    const second = await alice.post('/api/inquiries').send({
+      customer_name: 'Test Customer',
+      phone: '0771234567',
+      subject,
+      description: 'Created by an automated test',
+    });
+    expect(second.status).toBe(409);
+  });
+});
+
+describe('Edit details', () => {
+  // A new subject each time, so the duplicate rule does not block another test
+  let editCount = 0;
+  function newDetails() {
+    editCount += 1;
+    return {
+      customer_name: 'Fixed Name',
+      email: 'fixed@example.com',
+      phone: '',
+      subject: `Test ${runId}-edited-${editCount}`,
+      description: 'Fixed description',
+    };
+  }
+
+  test('owner can fix the details; version goes up and history saves "edited"', async () => {
+    const inquiry = await createTestInquiry(alice);
+
+    const res = await alice
+      .patch(`/api/inquiries/${inquiry.id}`)
+      .send({ ...newDetails(), version: 1 });
+
+    expect(res.status).toBe(200);
+    expect(res.body.inquiry.customer_name).toBe('Fixed Name');
+    expect(res.body.inquiry.phone).toBe(null);
+    expect(res.body.inquiry.status).toBe('new');
+    expect(res.body.inquiry.version).toBe(2);
+    expect(res.body.inquiry.history[0].action).toBe('edited');
+    expect(res.body.inquiry.history[0].changed_by_name).toBe('Alice Staff');
+  });
+
+  test('old version (two tabs) → 409', async () => {
+    const inquiry = await createTestInquiry(alice);
+    const url = `/api/inquiries/${inquiry.id}`;
+
+    const details = newDetails();
+
+    await alice.patch(url).send({ ...details, version: 1 }).expect(200);
+    const res = await alice.patch(url).send({ ...details, version: 1 });
+
+    expect(res.status).toBe(409);
+  });
+
+  test("staff can't edit another staff member's inquiry → 404", async () => {
+    const inquiry = await createTestInquiry(alice);
+
+    const res = await bob
+      .patch(`/api/inquiries/${inquiry.id}`)
+      .send({ ...newDetails(), version: 1 });
+
+    expect(res.status).toBe(404);
+  });
+
+  test('removing both email and phone → 400 with a contact error', async () => {
+    const inquiry = await createTestInquiry(alice);
+
+    const res = await alice
+      .patch(`/api/inquiries/${inquiry.id}`)
+      .send({ ...newDetails(), email: '', phone: '', version: 1 });
+
+    expect(res.status).toBe(400);
+    expect(res.body.fields.contact).toBe('Give an email or a phone number');
+  });
+});
